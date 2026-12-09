@@ -43,7 +43,7 @@ DEFAULT_DREAM_PROMPT_TEMPLATE = """你是一个梦境生成器。为{bot_name}�
 今天的关键主题：{themes}
 
 今天的记忆碎片：
-{summary[:4000]}
+{summary}
 
 请生成{count}个独立的梦境片段。每个150-200字。要求：
 1. 诗意、超现实，像真正的梦一样混合现实和幻想
@@ -54,7 +54,7 @@ DEFAULT_DREAM_PROMPT_TEMPLATE = """你是一个梦境生成器。为{bot_name}�
 6. 不要解释这是梦，直接描述梦境内容
 7. 语言要有质感
 8. 每个梦用 --- 分隔"""
-DEFAULT_THEME_PROMPT_TEMPLATE = "从以下对话记录中提取5-8个关键主题词和情绪词。\n只输出词语，用逗号分隔。不要解释。不要编号。\n\n对话记录：\n{summary[:3000]}\n\n关键词："
+DEFAULT_THEME_PROMPT_TEMPLATE = "从以下对话记录中提取5-8个关键主题词和情绪词。\n只输出词语，用逗号分隔。不要解释。不要编号。\n\n对话记录：\n{summary}\n\n关键词："
 
 
 @register("astrbot_plugin_dream", "沈砚清", "做梦系统插件", "1.0.0", REPO_URL)
@@ -87,7 +87,7 @@ class DreamPlugin(Star):
             return self.config.get(key, default)
         return default
 
-    async def _get_http_session(self) -> aiohttp.ClientSession:
+    async def _get_http_session(self) -> "aiohttp.ClientSession":
         """获取或创建复用的 aiohttp ClientSession。"""
         if self._http_session is None or self._http_session.closed:
             timeout = aiohttp.ClientTimeout(total=DEFAULT_API_TIMEOUT)
@@ -175,6 +175,9 @@ class DreamPlugin(Star):
                 try:
                     entry = json.loads(line)
                     ts = datetime.fromisoformat(entry.get("timestamp", ""))
+                    if ts.tzinfo is not None:
+                        # 带时区的时间转成本地时间再比较，否则和 cutoff 比较会报 TypeError
+                        ts = ts.astimezone().replace(tzinfo=None)
                     if ts >= cutoff:
                         content = entry.get("content", "")
                         if "LLM 响应错误" in content:
@@ -189,7 +192,7 @@ class DreamPlugin(Star):
                                 "content": content,
                             }
                         )
-                except (json.JSONDecodeError, ValueError):
+                except (json.JSONDecodeError, ValueError, TypeError, AttributeError):
                     continue
         return fragments
 
