@@ -57,7 +57,7 @@ DEFAULT_DREAM_PROMPT_TEMPLATE = """你是一个梦境生成器。为{bot_name}�
 DEFAULT_THEME_PROMPT_TEMPLATE = "从以下对话记录中提取5-8个关键主题词和情绪词。\n只输出词语，用逗号分隔。不要解释。不要编号。\n\n对话记录：\n{summary}\n\n关键词："
 
 
-@register("astrbot_plugin_dream", "沈砚清", "做梦系统插件", "1.0.0", REPO_URL)
+@register("astrbot_plugin_dream", "沈砚清", "做梦系统插件", "1.0.1", REPO_URL)
 class DreamPlugin(Star):
     def __init__(self, context: Context, config=None):
         super().__init__(context)
